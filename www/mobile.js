@@ -20,7 +20,7 @@ async function loadGroups() {
     
     try {
         const userId = currentUser ? currentUser.id : null;
-        const response = await fetch(`${API_URL}/groups?userId=${userId}`);
+        const response = await fetch(`${AppConfig.getApiUrl()}/groups?userId=${userId}`);
         if (!response.ok) {
             throw new Error('获取群组失败');
         }
@@ -44,7 +44,11 @@ function renderGroupList(groupListData) {
         return;
     }
     
+    const user = JSON.parse(localStorage.getItem('user'));
+    const userId = user ? user.id : null;
+    
     groupListData.forEach(group => {
+        const isMember = group.isMember === 1 || group.isMember === true;
         const groupItem = document.createElement('div');
         groupItem.className = 'group-item';
         groupItem.innerHTML = `
@@ -53,9 +57,10 @@ function renderGroupList(groupListData) {
                 <span class="group-admin">管理员: ${group.adminId}</span>
             </div>
             <p>${group.description || '无描述'}</p>
+            ${isMember ? '<p style="color: #27ae60; font-weight: 500; margin: 8px 0;">✓ 已加入</p>' : ''}
             <div class="group-actions">
-                <button class="btn-secondary join-group-btn" data-group-id="${group.id}">加入群组</button>
-                <button class="btn-secondary leave-group-btn" data-group-id="${group.id}">退出群组</button>
+                ${!isMember ? `<button class="btn-secondary join-group-btn" data-group-id="${group.id}">加入群组</button>` : ''}
+                ${isMember && group.adminId !== userId ? `<button class="btn-secondary leave-group-btn" data-group-id="${group.id}">退出群组</button>` : ''}
             </div>
         `;
         groupList.appendChild(groupItem);
@@ -89,7 +94,7 @@ async function createGroup() {
     }
     
     try {
-        const response = await fetch(`${API_URL}/groups`, {
+        const response = await fetch(`${AppConfig.getApiUrl()}/groups`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -118,7 +123,7 @@ async function createGroup() {
 // 加入群组
 async function joinGroup(groupId) {
     try {
-        const response = await fetch(`${API_URL}/groups/${groupId}/join`, {
+        const response = await fetch(`${AppConfig.getApiUrl()}/groups/${groupId}/join`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -145,7 +150,7 @@ async function joinGroup(groupId) {
 // 退出群组
 async function leaveGroup(groupId) {
     try {
-        const response = await fetch(`${API_URL}/groups/${groupId}/leave`, {
+        const response = await fetch(`${AppConfig.getApiUrl()}/groups/${groupId}/leave`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -183,11 +188,14 @@ function closeGroupModal() {
     document.getElementById('group-modal').style.display = 'none';
 }
 
-// API基础URL
-const API_URL = 'http://localhost:8889/api';
+// 初始化配置
+const APP_VERSION = AppConfig.currentVersion;
 
-// 当前APP版本
-const APP_VERSION = '1.0.56';
+// 页面加载时初始化环境
+(async function() {
+    await AppConfig.detectEnvironment();
+    console.log('环境初始化完成，API地址:', AppConfig.getApiUrl());
+})();
 
 // 加载字段映射配置
 (async function() {
@@ -204,7 +212,7 @@ function calculateTotalCost() {
     let totalCost = 0;
     if (id) {
         // 直接从服务器获取最新的门店数据
-        fetch(`${API_URL}/stores`)
+        fetch(`${AppConfig.getApiUrl()}/stores`)
             .then(response => response.json())
             .then(latestStores => {
                 // 过滤出项目关联且非不执行的门店
@@ -266,7 +274,10 @@ async function checkForUpdate(manualCheck = false) {
         console.log('开始检查版本更新...');
         console.log('当前APP版本:', APP_VERSION);
         
-        const response = await fetch('https://1a156672.r40.cpolar.top/version.json?t=' + Date.now());
+        const versionUrl = AppConfig.getVersionUrl();
+        console.log('版本检查地址:', versionUrl);
+        
+        const response = await fetch(versionUrl + '?t=' + Date.now());
         if (!response.ok) {
             console.log('获取版本信息失败:', response.status);
             if (manualCheck) {
@@ -277,6 +288,9 @@ async function checkForUpdate(manualCheck = false) {
         
         const versionInfo = await response.json();
         console.log('服务器版本信息:', versionInfo);
+        
+        // 使用配置的更新地址
+        versionInfo.updateUrl = AppConfig.getUpdateUrl(versionInfo.version);
         
         // 比较版本号
         const comparisonResult = compareVersions(versionInfo.version, APP_VERSION);
@@ -404,7 +418,7 @@ function initEventListeners() {
                 // 更新完成状态
                 const updateData = { ...project, completed: true, creatorId: currentUser ? currentUser.id : null };
                 
-                const response = await fetch(`${API_URL}/projects/${currentProjectId}`, {
+                const response = await fetch(`${AppConfig.getApiUrl()}/projects/${currentProjectId}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json'
@@ -440,7 +454,7 @@ function initEventListeners() {
                 // 更新结算状态
                 const updateData = { ...project, settled: true, creatorId: currentUser ? currentUser.id : null };
                 
-                const response = await fetch(`${API_URL}/projects/${currentProjectId}`, {
+                const response = await fetch(`${AppConfig.getApiUrl()}/projects/${currentProjectId}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json'
@@ -466,7 +480,7 @@ function initEventListeners() {
     document.getElementById('delete-project-detail-btn').addEventListener('click', async function() {
         if (confirm('确定要删除这个项目吗？删除后不可恢复！')) {
             try {
-                const response = await fetch(`${API_URL}/projects/${currentProjectId}`, {
+                const response = await fetch(`${AppConfig.getApiUrl()}/projects/${currentProjectId}`, {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json'
@@ -504,7 +518,7 @@ function initEventListeners() {
     document.getElementById('delete-store-detail-btn').addEventListener('click', async function() {
         if (confirm('确定要删除这个门店吗？删除后不可恢复！')) {
             try {
-                const response = await fetch(`${API_URL}/stores/${currentStoreId}`, {
+                const response = await fetch(`${AppConfig.getApiUrl()}/stores/${currentStoreId}`, {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json'
@@ -685,7 +699,7 @@ async function handleLogin(e) {
     const password = document.getElementById('login-password').value;
     
     try {
-        const response = await fetch(`${API_URL}/auth/login`, {
+        const response = await fetch(`${AppConfig.getApiUrl()}/auth/login`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -723,7 +737,7 @@ async function handleRegister(e) {
     const role = document.getElementById('register-role').value;
     
     try {
-        const response = await fetch(`${API_URL}/auth/register`, {
+        const response = await fetch(`${AppConfig.getApiUrl()}/auth/register`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -767,7 +781,7 @@ async function loadProjects() {
     
     try {
         const userId = currentUser ? currentUser.id : null;
-        const response = await fetch(`${API_URL}/projects?userId=${userId}`);
+        const response = await fetch(`${AppConfig.getApiUrl()}/projects?userId=${userId}`);
         if (!response.ok) {
             throw new Error('获取项目失败');
         }
@@ -864,7 +878,7 @@ async function showProjectDetail(projectId) {
     
     try {
         // 从服务器重新获取项目数据
-        const response = await fetch(`${API_URL}/projects/${projectId}`);
+        const response = await fetch(`${AppConfig.getApiUrl()}/projects/${projectId}`);
         if (!response.ok) {
             throw new Error('获取项目详情失败');
         }
@@ -877,7 +891,7 @@ async function showProjectDetail(projectId) {
         if (project.id) {
             // 直接从服务器获取最新的门店数据
             try {
-                const response = await fetch(`${API_URL}/stores`);
+                const response = await fetch(`${AppConfig.getApiUrl()}/stores`);
                 if (response.ok) {
                     const latestStores = await response.json();
                     // 过滤出项目关联且非不执行的门店
@@ -1063,7 +1077,7 @@ async function saveProject() {
         let response;
         if (id) {
             // 编辑现有项目
-            response = await fetch(`${API_URL}/projects/${id}`, {
+            response = await fetch(`${AppConfig.getApiUrl()}/projects/${id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
@@ -1072,7 +1086,7 @@ async function saveProject() {
             });
         } else {
             // 添加新项目
-            response = await fetch(`${API_URL}/projects`, {
+            response = await fetch(`${AppConfig.getApiUrl()}/projects`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -1113,7 +1127,7 @@ async function loadStores() {
     
     try {
         const creatorId = currentUser ? currentUser.id : null;
-        const response = await fetch(`${API_URL}/stores?creatorId=${creatorId}`);
+        const response = await fetch(`${AppConfig.getApiUrl()}/stores?creatorId=${creatorId}`);
         if (!response.ok) {
             throw new Error('获取门店失败');
         }
@@ -1305,7 +1319,7 @@ async function saveStore() {
         let response;
         if (id) {
             // 编辑现有门店
-            response = await fetch(`${API_URL}/stores/${id}`, {
+            response = await fetch(`${AppConfig.getApiUrl()}/stores/${id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
@@ -1314,7 +1328,7 @@ async function saveStore() {
             });
         } else {
             // 添加新门店
-            response = await fetch(`${API_URL}/stores`, {
+            response = await fetch(`${AppConfig.getApiUrl()}/stores`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -1345,7 +1359,7 @@ async function loadBusinessDistricts() {
     
     try {
         const creatorId = currentUser ? currentUser.id : null;
-        const response = await fetch(`${API_URL}/businessDistricts?creatorId=${creatorId}`);
+        const response = await fetch(`${AppConfig.getApiUrl()}/businessDistricts?creatorId=${creatorId}`);
         if (!response.ok) {
             throw new Error('获取商圈失败');
         }
@@ -1373,7 +1387,7 @@ async function addBusinessDistrict() {
     const name = document.getElementById('business-district-name-input').value;
     if (name) {
         try {
-            const response = await fetch(`${API_URL}/businessDistricts`, {
+            const response = await fetch(`${AppConfig.getApiUrl()}/businessDistricts`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -1422,7 +1436,7 @@ async function updateUserProfile(e) {
         }
         
         try {
-            const response = await fetch(`${API_URL}/auth/user/${currentUser.id}`, {
+            const response = await fetch(`${AppConfig.getApiUrl()}/auth/user/${currentUser.id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'

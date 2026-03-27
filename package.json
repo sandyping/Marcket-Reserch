@@ -1,6 +1,6 @@
 {
   "name": "market-research-app",
-  "version": "1.0.59",
+  "version": "1.0.63",
   "description": "市场调研项目管理应用",
   "main": "index.js",
   "scripts": {

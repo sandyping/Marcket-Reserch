@@ -484,6 +484,42 @@ class MarketResearchApp {
         document.getElementById('add-business-district-btn').addEventListener('click', async () => {
             await this.addBusinessDistrict();
         });
+        
+        // 群组相关事件
+        const createGroupBtn = document.getElementById('create-group-btn');
+        if (createGroupBtn) {
+            createGroupBtn.addEventListener('click', () => {
+                this.openGroupModal();
+            });
+        }
+        
+        const saveGroupBtn = document.getElementById('save-group-btn');
+        if (saveGroupBtn) {
+            saveGroupBtn.addEventListener('click', async () => {
+                await this.createGroup();
+            });
+        }
+        
+        const cancelGroupBtn = document.getElementById('cancel-group-btn');
+        if (cancelGroupBtn) {
+            cancelGroupBtn.addEventListener('click', () => {
+                this.closeGroupModal();
+            });
+        }
+        
+        const groupModalClose = document.querySelector('#group-modal .close');
+        if (groupModalClose) {
+            groupModalClose.addEventListener('click', () => {
+                this.closeGroupModal();
+            });
+        }
+        
+        window.addEventListener('click', (e) => {
+            const groupModal = document.getElementById('group-modal');
+            if (e.target === groupModal) {
+                this.closeGroupModal();
+            }
+        });
     }
     
     // 切换视图
@@ -510,6 +546,8 @@ class MarketResearchApp {
             await this.renderStores();
         } else if (view === 'business-districts') {
             await this.renderBusinessDistricts();
+        } else if (view === 'groups') {
+            await this.renderGroups();
         }
     }
     
@@ -2440,6 +2478,266 @@ class MarketResearchApp {
         if (confirm('确定要删除这个门店吗？')) {
             await DataManager.stores.delete(storeId);
             await this.renderStores();
+        }
+    }
+    
+    // 渲染群组列表
+    async renderGroups() {
+        const groupList = document.getElementById('group-list');
+        const user = JSON.parse(localStorage.getItem('user'));
+        const userId = user ? user.id : null;
+        
+        console.log('=== 开始渲染群组列表 ===');
+        console.log('当前用户:', user);
+        console.log('当前用户ID:', userId);
+        
+        if (!userId) {
+            groupList.innerHTML = '<div class="empty-state">请先登录</div>';
+            return;
+        }
+        
+        try {
+            const url = `${AppConfig.getApiUrl()}/groups?userId=${userId}`;
+            console.log('请求URL:', url);
+            const response = await fetch(url);
+            console.log('响应状态:', response.status);
+            if (!response.ok) {
+                throw new Error('获取群组失败');
+            }
+            const groups = await response.json();
+            console.log('获取到的群组数据:', groups);
+            
+            groupList.innerHTML = '';
+            
+            if (groups.length === 0) {
+                groupList.innerHTML = '<div class="empty-state">暂无群组，请创建新群组</div>';
+                return;
+            }
+            
+            const table = document.createElement('table');
+            table.className = 'project-table';
+            table.innerHTML = `
+                <thead>
+                    <tr>
+                        <th>群组名称</th>
+                        <th>描述</th>
+                        <th>管理员ID</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            `;
+            
+            const tbody = table.querySelector('tbody');
+            for (const group of groups) {
+                const isMember = group.isMember === 1 || group.isMember === true;
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${group.name}</td>
+                    <td>${group.description || '无'}</td>
+                    <td>${group.adminId}</td>
+                    <td>${group.createdAt || '未知'}</td>
+                    <td>
+                        <div class="project-actions">
+                            ${!isMember ? `<button class="btn-primary join-group-btn" data-group-id="${group.id}">加入</button>` : '<span style="color: #27ae60; font-weight: 500;">已加入</span>'}
+                            ${isMember && group.adminId !== userId ? `<button class="btn-secondary leave-group-btn" data-group-id="${group.id}">退出</button>` : ''}
+                            ${group.adminId === userId ? `<button class="btn-danger delete-group-btn" data-group-id="${group.id}">删除</button>` : ''}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            }
+            
+            // 添加按钮事件监听器
+            table.querySelectorAll('.join-group-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const groupId = btn.dataset.groupId;
+                    await this.joinGroup(groupId);
+                });
+            });
+            
+            table.querySelectorAll('.leave-group-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const groupId = btn.dataset.groupId;
+                    await this.leaveGroup(groupId);
+                });
+            });
+            
+            table.querySelectorAll('.delete-group-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const groupId = btn.dataset.groupId;
+                    await this.deleteGroup(groupId);
+                });
+            });
+            
+            groupList.appendChild(table);
+        } catch (error) {
+            console.error('渲染群组列表失败:', error);
+            groupList.innerHTML = '<div class="empty-state">加载群组失败</div>';
+        }
+    }
+    
+    // 打开群组模态框
+    openGroupModal() {
+        document.getElementById('group-id').value = '';
+        document.getElementById('group-name').value = '';
+        document.getElementById('group-description').value = '';
+        document.getElementById('group-modal-title').textContent = '创建群组';
+        document.getElementById('group-modal').style.display = 'block';
+    }
+    
+    // 关闭群组模态框
+    closeGroupModal() {
+        document.getElementById('group-modal').style.display = 'none';
+    }
+    
+    // 创建群组
+    async createGroup() {
+        const groupName = document.getElementById('group-name').value;
+        const groupDescription = document.getElementById('group-description').value;
+        const user = JSON.parse(localStorage.getItem('user'));
+        
+        if (!groupName) {
+            alert('请输入群组名称');
+            return;
+        }
+        
+        if (!user) {
+            alert('请先登录');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${AppConfig.getApiUrl()}/groups`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: groupName,
+                    description: groupDescription,
+                    adminId: user.id
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error('创建群组失败');
+            }
+            
+            alert('群组创建成功');
+            this.closeGroupModal();
+            await this.renderGroups();
+        } catch (error) {
+            console.error('创建群组失败:', error);
+            alert('创建群组失败');
+        }
+    }
+    
+    // 加入群组
+    async joinGroup(groupId) {
+        const user = JSON.parse(localStorage.getItem('user'));
+        
+        if (!user) {
+            alert('请先登录');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${AppConfig.getApiUrl()}/groups/${groupId}/join`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    userId: user.id
+                })
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || '加入群组失败');
+            }
+            
+            alert('加入群组成功');
+            await this.renderGroups();
+        } catch (error) {
+            console.error('加入群组失败:', error);
+            alert(error.message || '加入群组失败');
+        }
+    }
+    
+    // 退出群组
+    async leaveGroup(groupId) {
+        const user = JSON.parse(localStorage.getItem('user'));
+        
+        if (!user) {
+            alert('请先登录');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${AppConfig.getApiUrl()}/groups/${groupId}/leave`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    userId: user.id
+                })
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || '退出群组失败');
+            }
+            
+            alert('退出群组成功');
+            await this.renderGroups();
+        } catch (error) {
+            console.error('退出群组失败:', error);
+            alert(error.message || '退出群组失败');
+        }
+    }
+    
+    // 删除群组
+    async deleteGroup(groupId) {
+        const user = JSON.parse(localStorage.getItem('user'));
+        
+        if (!user) {
+            alert('请先登录');
+            return;
+        }
+        
+        if (!confirm('确定要删除这个群组吗？')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${AppConfig.getApiUrl()}/groups/${groupId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    adminId: user.id
+                })
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || '删除群组失败');
+            }
+            
+            alert('群组删除成功');
+            await this.renderGroups();
+        } catch (error) {
+            console.error('删除群组失败:', error);
+            alert(error.message || '删除群组失败');
         }
     }
 }

@@ -1,14 +1,9 @@
 {
-  "version": "1.0.58",
+  "version": "1.0.63",
   "forceUpdate": false,
-  "updateUrl": "https://1a156672.r40.cpolar.top/releases/market-research.apk",
-  "updateMessage": "发现新版本，请更新以获得更好的体验",
+  "updateMessage": "发现新版本 1.0.63，请更新以获得更好的体验",
   "releaseNotes": [
-    "新增群组管理功能",
-    "支持创建群组",
-    "支持加入和退出群组",
-    "群组成员可查看管理员创建的项目",
-    "修复移动端权限控制问题",
-    "优化项目列表加载性能"
+    "修复群组列表显示问题",
+    "优化用户体验"
   ]
 }

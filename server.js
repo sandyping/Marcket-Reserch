@@ -10,10 +10,6 @@ const port = 8889;
 app.use(cors());
 // 解析JSON请求体
 app.use(express.json());
-// 提供静态文件
-app.use(express.static(path.join(__dirname, 'www')));
-// 提供APK下载
-app.use('/releases', express.static(path.join(__dirname, 'releases')));
 
 // 连接SQLite数据库
 const db = new sqlite3.Database('market_research.db', (err) => {
@@ -1297,7 +1293,7 @@ app.post('/api/groups', (req, res) => {
     );
 });
 
-// 获取群组列表（用户创建的或加入的）
+// 获取群组列表（所有群组，同时显示用户是否已加入）
 app.get('/api/groups', (req, res) => {
     const { userId } = req.query;
     console.log('获取群组列表请求，用户ID:', userId);
@@ -1307,20 +1303,37 @@ app.get('/api/groups', (req, res) => {
         return;
     }
     
-    // 获取用户创建的群组或加入的群组
-    const sql = `
-        SELECT g.* FROM groups g
-        LEFT JOIN group_members gm ON g.id = gm.groupId
-        WHERE g.adminId = ? OR gm.userId = ?
-        GROUP BY g.id
-    `;
-    
-    db.all(sql, [userId, userId], (err, rows) => {
+    // 先获取所有群组
+    db.all('SELECT * FROM groups', [], (err, groups) => {
         if (err) {
+            console.error('获取群组失败:', err);
             res.status(500).json({ error: err.message });
             return;
         }
-        res.json(rows);
+        
+        console.log('找到群组数量:', groups.length);
+        
+        // 获取用户加入的群组ID
+        db.all('SELECT groupId FROM group_members WHERE userId = ?', [userId], (err, members) => {
+            if (err) {
+                console.error('获取群组成员失败:', err);
+                // 即使获取成员失败，也返回群组列表
+                const result = groups.map(g => ({ ...g, isMember: 0 }));
+                res.json(result);
+                return;
+            }
+            
+            const memberGroupIds = new Set(members.map(m => m.groupId));
+            
+            // 标记每个群组用户是否已加入
+            const result = groups.map(group => ({
+                ...group,
+                isMember: memberGroupIds.has(group.id) ? 1 : 0
+            }));
+            
+            console.log('返回群组数据:', result);
+            res.json(result);
+        });
     });
 });
 
@@ -1525,6 +1538,11 @@ app.delete('/api/groups/:id', (req, res) => {
         });
     });
 });
+
+// 提供静态文件
+app.use(express.static(path.join(__dirname, 'www')));
+// 提供APK下载
+app.use('/releases', express.static(path.join(__dirname, 'releases')));
 
 // 启动服务器
 app.listen(port, '0.0.0.0', () => {
