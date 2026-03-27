@@ -326,7 +326,13 @@ function showUpdateDialog(versionInfo) {
             <ul class="release-notes">
                 ${versionInfo.releaseNotes.map(note => `<li>${note}</li>`).join('')}
             </ul>
-            <div class="update-dialog-buttons">
+            <div class="update-progress" id="update-progress" style="display: none;">
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+                <p id="progress-text">准备下载...</p>
+            </div>
+            <div class="update-dialog-buttons" id="update-buttons">
                 ${versionInfo.forceUpdate ? '' : '<button class="btn-secondary" id="update-later">稍后更新</button>'}
                 <button class="btn-primary" id="update-now">立即更新</button>
             </div>
@@ -339,25 +345,36 @@ function showUpdateDialog(versionInfo) {
     document.getElementById('update-now').addEventListener('click', async function() {
         const updateUrl = versionInfo.updateUrl;
 
+        // 显示下载进度
+        document.getElementById('update-buttons').style.display = 'none';
+        document.getElementById('update-progress').style.display = 'block';
+
         // 检查是否在 Capacitor 环境中
         if (window.Capacitor && window.Capacitor.isNativePlatform()) {
             try {
                 // 使用 Capacitor Browser 插件打开下载链接
                 await Capacitor.Plugins.Browser.open({ url: updateUrl });
+                // 打开后保持进度显示
+                document.getElementById('progress-text').textContent = '正在浏览器中打开下载...';
             } catch (error) {
                 console.error('打开浏览器失败:', error);
                 // 降级方案：使用系统浏览器
                 window.location.href = updateUrl;
+                document.getElementById('progress-text').textContent = '正在打开系统浏览器...';
             }
         } else {
             // 在 Web 环境中使用常规方式
             window.open(updateUrl, '_blank');
+            document.getElementById('progress-text').textContent = '正在打开下载页面...';
         }
 
         if (versionInfo.forceUpdate) {
             // 强制更新，不关闭对话框
         } else {
-            dialog.remove();
+            // 3秒后自动关闭对话框
+            setTimeout(() => {
+                dialog.remove();
+            }, 3000);
         }
     });
 

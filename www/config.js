@@ -1,5 +1,5 @@
 const AppConfig = {
-    currentVersion: '1.0.64',
+    currentVersion: '1.0.65',
     
     environments: {
         local: {
