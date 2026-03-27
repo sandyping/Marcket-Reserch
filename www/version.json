@@ -1,8 +1,9 @@
 {
   "version": "1.0.64",
   "forceUpdate": false,
-  "updateMessage": "发现新版本 1.0.62，请更新以获得更好的体验",
+  "updateMessage": "发现新版本 1.0.64，请更新以获得更好的体验",
   "releaseNotes": [
-    "版本更新"
+    "修复群组功能问题",
+    "优化用户体验"
   ]
 }

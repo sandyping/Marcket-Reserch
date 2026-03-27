@@ -27,3 +27,10 @@ Thumbs.db
 
 # Capacitor
 android/app/src/main/assets/public/
+
+# Test files
+check-db.js
+debug-server.js
+test-api.js
+test-api2.js
+test-update.js

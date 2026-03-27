@@ -9,13 +9,6 @@ if (!newVersion) {
     process.exit(1);
 }
 
-// 更新 mobile.js
-const mobileJsPath = path.join(__dirname, 'www', 'mobile.js');
-let mobileJsContent = fs.readFileSync(mobileJsPath, 'utf8');
-mobileJsContent = mobileJsContent.replace(/const APP_VERSION = '.*?';/, `const APP_VERSION = '${newVersion}';`);
-fs.writeFileSync(mobileJsPath, mobileJsContent);
-console.log('已更新 mobile.js 中的版本号');
-
 // 更新 version.json
 const versionJsonPath = path.join(__dirname, 'www', 'version.json');
 const versionJson = JSON.parse(fs.readFileSync(versionJsonPath, 'utf8'));
@@ -29,6 +22,13 @@ const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 packageJson.version = newVersion;
 fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
 console.log('已更新 package.json 中的版本号');
+
+// 更新 config.js
+const configJsPath = path.join(__dirname, 'www', 'config.js');
+let configJsContent = fs.readFileSync(configJsPath, 'utf8');
+configJsContent = configJsContent.replace(/currentVersion: '.*?',/, `currentVersion: '${newVersion}',`);
+fs.writeFileSync(configJsPath, configJsContent);
+console.log('已更新 config.js 中的版本号');
 
 // 更新 android/app/build.gradle
 const gradlePath = path.join(__dirname, 'android', 'app', 'build.gradle');
