@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build files
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+
+# Database
+market_research.db
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Local env files
+.env
+.env.local
+
+# Capacitor
+android/app/src/main/assets/public/

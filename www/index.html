@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>市场调研项目管理系统</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="field-mapper.js"></script>
+    <script>
+        // 检测移动设备并重定向到移动端界面
+        if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+            window.location.href = 'mobile.html';
+        }
+        // 加载字段映射配置
+        (async function() {
+            await window.FieldMapper.loadMapping();
+            console.log('字段映射配置已加载');
+        })();
+    </script>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>市场调研项目管理系统</h1>
+            <div class="user-info" id="user-info" style="display: none;">
+                <button class="btn-secondary" id="user-profile-btn">用户信息</button>
+                <button class="btn-secondary" id="logout-btn">退出</button>
+            </div>
+        </header>
+        
+        <main class="app-main">
+            <div class="sidebar" id="sidebar" style="display: none;">
+                <nav class="nav-menu">
+                    <ul>
+                        <li class="nav-item active" data-view="projects">项目管理</li>
+                        <li class="nav-item" data-view="stores">门店管理</li>
+                        <li class="nav-item" data-view="business-districts">商圈管理</li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <div class="content">
+                <!-- 登录视图 -->
+                <div id="login-view" class="view auth-view">
+                    <div class="auth-container">
+                        <h2>用户登录</h2>
+                        <form id="login-form">
+                            <div class="form-group">
+                                <label for="login-username">用户名</label>
+                                <input type="text" id="login-username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="login-password">密码</label>
+                                <input type="password" id="login-password" required>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">登录</button>
+                                <p>还没有账号？<a href="#" id="go-to-register">立即注册</a></p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- 注册视图 -->
+                <div id="register-view" class="view auth-view" style="display: none;">
+                    <div class="auth-container">
+                        <h2>用户注册</h2>
+                        <form id="register-form">
+                            <div class="form-group">
+                                <label for="register-username">用户名</label>
+                                <input type="text" id="register-username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="register-password">密码</label>
+                                <input type="password" id="register-password" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="register-email">邮箱</label>
+                                <input type="email" id="register-email" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="register-phone">手机号</label>
+                                <input type="tel" id="register-phone" placeholder="请输入手机号">
+                            </div>
+                            <div class="form-group">
+                                <label for="register-role">角色</label>
+                                <select id="register-role">
+                                    <option value="访问员">访问员</option>
+                                    <option value="督导">督导</option>
+                                </select>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">注册</button>
+                                <p>已有账号？<a href="#" id="go-to-login">立即登录</a></p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <!-- 项目管理视图 -->
+                <div id="projects-view" class="view" style="display: none;">
+                    <div class="view-header" style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <h2>项目管理</h2>
+                            <button class="btn-primary" id="create-project-btn">新建项目</button>
+                        </div>
+                        <div class="project-filter" style="display: flex; gap: 1rem; align-items: center;">
+                            <label for="project-completed-filter">已完成：</label>
+                            <select id="project-completed-filter">
+                                <option value="">全部</option>
+                                <option value="true">是</option>
+                                <option value="false" selected>否</option>
+                            </select>
+                            <label for="project-settled-filter">已结算：</label>
+                            <select id="project-settled-filter">
+                                <option value="">全部</option>
+                                <option value="true">是</option>
+                                <option value="false" selected>否</option>
+                            </select>
+                            <label for="project-responsible-filter">对账人：</label>
+                            <select id="project-responsible-filter">
+                                <option value="">全部</option>
+                            </select>
+                            <label for="project-sort-filter">排序：</label>
+                            <select id="project-sort-filter">
+                                <option value="deadline-asc">截止日期升序</option>
+                                <option value="deadline-desc">截止日期降序</option>
+                            </select>
+                            <button class="btn-secondary" id="export-projects-btn">导出项目</button>
+                        </div>
+                    </div>
+                    <div class="project-list" id="project-list">
+                        <!-- 项目列表将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 项目详情视图 -->
+                <div id="project-detail-view" class="view" style="display: none;">
+                    <div class="view-header">
+                        <h2>项目详情</h2>
+                        <button class="btn-primary" id="back-to-projects-btn">返回列表</button>
+                        <button class="btn-primary" id="edit-project-detail-btn">编辑项目</button>
+                        <button class="btn-primary" id="save-project-detail-btn" style="display: none;">保存修改</button>
+                        <button class="btn-danger" id="delete-project-btn">删除项目</button>
+                    </div>
+                    <div class="project-detail" id="project-detail">
+                        <!-- 项目详情将通过JavaScript动态生成 -->
+                    </div>
+                    <div class="project-detail-edit" id="project-detail-edit" style="display: none;">
+                        <form id="project-detail-form">
+                            <input type="hidden" id="project-detail-id">
+                            <div class="form-group">
+                                <label for="project-detail-name">项目名称</label>
+                                <input type="text" id="project-detail-name" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-description">项目描述</label>
+                                <textarea id="project-detail-description"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-deadline">截止日期</label>
+                                <input type="date" id="project-detail-deadline">
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-estimated-execution-time">预计执行</label>
+                                <input type="date" id="project-detail-estimated-execution-time">
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-visit-time">进店时间</label>
+                                <input type="text" id="project-detail-visit-time" placeholder="例如：9:00-18:00">
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-remark">备注</label>
+                                <textarea id="project-detail-remark"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-weekend">周末执行</label>
+                                <input type="checkbox" id="project-detail-weekend">
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-cost">单价</label>
+                                <input type="number" id="project-detail-cost" step="0.01" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-other-cost">其他费用</label>
+                                <input type="number" id="project-detail-other-cost" step="0.01" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-account-period">账期</label>
+                                <input type="text" id="project-detail-account-period">
+                            </div>
+                            <div class="form-group">
+                                <label for="project-detail-responsible">对账人</label>
+                                <input type="text" id="project-detail-responsible">
+                            </div>
+                            <div class="form-group inline-checkbox">
+                                <label for="project-detail-completed">已完成</label>
+                                <input type="checkbox" id="project-detail-completed">
+                            </div>
+                            <div class="form-group inline-checkbox">
+                                <label for="project-detail-settled">已结算</label>
+                                <input type="checkbox" id="project-detail-settled">
+                            </div>
+                        </form>
+                    </div>
+                    <div class="project-stores">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <h3>关联门店</h3>
+                            <div class="store-filter" style="display: flex; gap: 1rem; align-items: center;">
+                                <label for="project-store-completed-filter">完成状态：</label>
+                                <select id="project-store-completed-filter">
+                                    <option value="">全部</option>
+                                    <option value="true">已完成</option>
+                                    <option value="false">未完成</option>
+                                </select>
+                                <label for="project-store-not-executed-filter">不执行：</label>
+                                <select id="project-store-not-executed-filter">
+                                    <option value="">全部</option>
+                                    <option value="true">是</option>
+                                    <option value="false">否</option>
+                                </select>
+                                <button class="btn-primary" id="add-store-to-project-btn">添加门店</button>
+                            </div>
+                        </div>
+                        <div class="store-list" id="project-stores-list">
+                            <!-- 门店列表将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 门店管理视图 -->
+                <div id="stores-view" class="view" style="display: none;">
+                    <div class="view-header" style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <h2>门店管理</h2>
+                            <button class="btn-primary" id="create-store-btn">新建门店</button>
+                        </div>
+                        <div class="store-filter" style="display: flex; gap: 1rem; align-items: center;">
+                            <label for="project-select">选择项目：</label>
+                            <div class="multi-select-container" style="position: relative; display: inline-block;">
+                                <button id="project-select-btn" class="btn-secondary" style="padding: 0.5rem 1rem; min-width: 200px; text-align: left;">-- 选择项目 --</button>
+                                <div id="project-select-dropdown" class="multi-select-dropdown" style="display: none; position: absolute; top: 100%; left: 0; right: 0; max-height: 200px; overflow-y: auto; background-color: white; border: 1px solid #ddd; border-radius: 4px; z-index: 1000; padding: 10px;">
+                                    <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                                        <input type="checkbox" id="select-all-projects" style="margin-right: 5px;">
+                                        <label for="select-all-projects" style="margin: 0;">全部项目</label>
+                                    </div>
+                                    <hr style="margin: 5px 0;">
+                                    <div id="project-options" style="display: flex; flex-direction: column; gap: 5px;">
+                                        <!-- 项目选项将通过JavaScript动态生成 -->
+                                    </div>
+                                    <button id="project-select-confirm" class="btn-primary" style="margin-top: 10px; width: 100%;">确定</button>
+                                </div>
+                            </div>
+                            <label for="completed-filter">完成状态：</label>
+                            <select id="completed-filter">
+                                <option value="false">未完成</option>
+                                <option value="true">已完成</option>
+                                <option value="">全部</option>
+                            </select>
+                            <label for="sort-filter">排序方式：</label>
+                            <select id="sort-filter">
+                                <option value="">默认</option>
+                                <option value="businessDistrict">按商圈</option>
+                            </select>
+                            <label for="store-project-responsible-filter">项目对账人：</label>
+                            <select id="store-project-responsible-filter">
+                                <option value="">全部</option>
+                            </select>
+                            <button class="btn-secondary" id="export-stores-btn">导出</button>
+                        </div>
+                    </div>
+                    <div class="pagination" id="store-pagination" style="margin-bottom: 1rem;">
+                        <button class="btn-secondary" id="prev-page">上一页</button>
+                        <span id="page-info">第 1 页，共 1 页</span>
+                        <button class="btn-secondary" id="next-page">下一页</button>
+                    </div>
+                    <div class="store-list" id="store-list">
+                        <!-- 门店列表将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 门店详情视图 -->
+                <div id="store-detail-view" class="view" style="display: none;">
+                    <div class="view-header" style="display: flex; align-items: center; gap: 1rem;">
+                        <h2>门店详情</h2>
+                        <button class="btn-primary" id="back-to-stores-btn">返回列表</button>
+                        <button class="btn-primary" id="edit-store-detail-btn">编辑门店</button>
+                        <button class="btn-primary" id="create-store-from-detail-btn">新建门店</button>
+                        <button class="btn-primary" id="save-store-detail-btn" style="display: none;">保存修改</button>
+                    </div>
+                    <div class="store-detail" id="store-detail">
+                        <!-- 门店详情将通过JavaScript动态生成 -->
+                    </div>
+                    <div class="store-detail-edit" id="store-detail-edit" style="display: none;">
+                        <form id="store-detail-form">
+                            <input type="hidden" id="store-detail-id">
+                            <div class="form-group">
+                                <label for="store-detail-project">所属项目</label>
+                                <select id="store-detail-project" required>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                    <label for="store-detail-name">门店名称</label>
+                    <input type="text" id="store-detail-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="store-detail-business-district">商圈</label>
+                    <select id="store-detail-business-district">
+                        <option value="">请选择商圈</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="store-detail-province">省</label>
+                    <input type="text" id="store-detail-province">
+                </div>
+                            <div class="form-group">
+                                <label for="store-detail-city">市</label>
+                                <input type="text" id="store-detail-city">
+                            </div>
+                            <div class="form-group">
+                                <label for="store-detail-district">区</label>
+                                <input type="text" id="store-detail-district">
+                            </div>
+                            <div class="form-group">
+                                <label for="store-detail-address">地址</label>
+                                <input type="text" id="store-detail-address">
+                            </div>
+                            <div class="form-group">
+                                <label for="store-detail-visitor">访问员</label>
+                                <input type="text" id="store-detail-visitor">
+                            </div>
+                            <div class="form-group inline-checkbox">
+                                <label for="store-detail-completed">完成</label>
+                                <input type="checkbox" id="store-detail-completed">
+                            </div>
+                            <div class="form-group inline-checkbox">
+                                <label for="store-detail-not-executed">不执行</label>
+                                <input type="checkbox" id="store-detail-not-executed">
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- 商圈管理视图 -->
+                <div id="business-districts-view" class="view" style="display: none;">
+                    <div class="view-header">
+                        <h2>商圈管理</h2>
+                    </div>
+                    <div class="add-business-district-form" style="margin-bottom: 1rem; padding: 1rem; background-color: #f8f9fa; border-radius: 8px;">
+                        <h3>添加商圈</h3>
+                        <div style="display: flex; gap: 1rem; align-items: center;">
+                            <input type="text" id="business-district-name-input" placeholder="输入商圈名称" style="flex: 1; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px;">
+                            <button class="btn-primary" id="add-business-district-btn">添加</button>
+                        </div>
+                    </div>
+                    <div class="business-district-list" id="business-district-list">
+                        <!-- 商圈列表将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 用户信息视图 -->
+                <div id="user-profile-view" class="view" style="display: none;">
+                    <div class="view-header">
+                        <h2>用户信息</h2>
+                        <button class="btn-primary" id="back-to-main-btn">返回主页面</button>
+                    </div>
+                    <div class="user-profile-container">
+                        <form id="user-profile-form">
+                            <div class="form-group">
+                                <label for="profile-username">用户名</label>
+                                <input type="text" id="profile-username" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-email">邮箱</label>
+                                <input type="email" id="profile-email">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-phone">手机号</label>
+                                <input type="tel" id="profile-phone" placeholder="请输入手机号">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-role">角色</label>
+                                <select id="profile-role">
+                                    <option value="访问员">访问员</option>
+                                    <option value="督导">督导</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-password">密码（留空表示不修改）</label>
+                                <input type="password" id="profile-password" placeholder="请输入新密码">
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">保存修改</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- 项目编辑模态框 -->
+    <div id="project-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="project-modal-title">添加项目</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="project-form">
+                    <input type="hidden" id="project-id">
+                    <div class="form-group">
+                        <label for="project-name">项目名称</label>
+                        <input type="text" id="project-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="project-description">项目描述</label>
+                        <textarea id="project-description"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="project-deadline">截止日期</label>
+                        <input type="date" id="project-deadline">
+                    </div>
+                    <div class="form-group">
+                        <label for="project-visit-time">进店时间</label>
+                        <input type="time" id="project-visit-time">
+                    </div>
+                    <div class="form-group">
+                        <label for="project-weekend">周末执行</label>
+                        <input type="checkbox" id="project-weekend">
+                    </div>
+                    <div class="form-group">
+                        <label for="project-cost">费用</label>
+                        <input type="number" id="project-cost" step="0.01" min="0">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancel-project-btn">取消</button>
+                <button class="btn-primary" id="save-project-btn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 门店编辑模态框 -->
+    <div id="store-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="store-modal-title">添加门店</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="store-form">
+                    <input type="hidden" id="store-id">
+                    <div class="form-group">
+                        <label for="store-project">所属项目</label>
+                        <select id="store-project" required>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="store-name">门店名称</label>
+                        <input type="text" id="store-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="store-address">门店地址</label>
+                        <input type="text" id="store-address">
+                    </div>
+                    <div class="form-group">
+                        <label for="store-contact">联系人</label>
+                        <input type="text" id="store-contact">
+                    </div>
+                    <div class="form-group">
+                        <label for="store-phone">联系电话</label>
+                        <input type="text" id="store-phone">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancel-store-btn">取消</button>
+                <button class="btn-primary" id="save-store-btn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

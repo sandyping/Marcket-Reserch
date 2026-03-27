@@ -1,0 +1,31 @@
+{
+  "project": {
+    "name": "name",
+    "description": "description",
+    "deadline": "deadline",
+    "visitTime": "visitTime",
+    "estimatedExecutionTime": "estimatedExecutionTime",
+    "weekend": "weekend",
+    "unitPrice": "unitPrice",
+    "otherCost": "otherCost",
+    "accountPeriod": "accountPeriod",
+    "reconciliationPerson": "负责人",
+    "remark": "remark",
+    "completed": "completed",
+    "settled": "settled"
+  },
+  "store": {
+    "name": "name",
+    "projectId": "projectId",
+    "address": "address",
+    "contact": "contact",
+    "phone": "phone",
+    "businessDistrictId": "businessDistrictId",
+    "completed": "completed",
+    "notExecuted": "notExecuted"
+  },
+  "businessDistrict": {
+    "name": "name",
+    "id": "id"
+  }
+}
