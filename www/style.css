@@ -278,6 +278,14 @@ body {
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
+/* 群组列表样式 */
+.group-list {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
 /* 门店列表 */
 .store-list {
     background-color: white;

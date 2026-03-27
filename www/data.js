@@ -1,7 +1,9 @@
 // 数据管理模块 - 使用后端API
 const DataManager = {
-    // API基础URL
-    apiUrl: '/api',
+    // API基础URL - 使用配置
+    get apiUrl() {
+        return AppConfig.getApiUrl();
+    },
     
     // 初始化（无需实际操作，因为使用后端API）
     init() {

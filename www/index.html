@@ -5,14 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>市场调研项目管理系统</title>
     <link rel="stylesheet" href="style.css">
+    <script src="config.js"></script>
     <script src="field-mapper.js"></script>
     <script>
         // 检测移动设备并重定向到移动端界面
         if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
             window.location.href = 'mobile.html';
         }
-        // 加载字段映射配置
+        // 初始化环境配置
         (async function() {
+            await AppConfig.detectEnvironment();
+            console.log('环境初始化完成，API地址:', AppConfig.getApiUrl());
             await window.FieldMapper.loadMapping();
             console.log('字段映射配置已加载');
         })();
@@ -35,6 +38,7 @@
                         <li class="nav-item active" data-view="projects">项目管理</li>
                         <li class="nav-item" data-view="stores">门店管理</li>
                         <li class="nav-item" data-view="business-districts">商圈管理</li>
+                        <li class="nav-item" data-view="groups">群组管理</li>
                     </ul>
                 </nav>
             </div>
@@ -357,6 +361,19 @@
                     </div>
                 </div>
                 
+                <!-- 群组管理视图 -->
+                <div id="groups-view" class="view" style="display: none;">
+                    <div class="view-header" style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <h2>群组管理</h2>
+                            <button class="btn-primary" id="create-group-btn">新建群组</button>
+                        </div>
+                    </div>
+                    <div class="group-list" id="group-list">
+                        <!-- 群组列表将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
                 <!-- 用户信息视图 -->
                 <div id="user-profile-view" class="view" style="display: none;">
                     <div class="view-header">
@@ -477,6 +494,33 @@
             <div class="modal-footer">
                 <button class="btn-secondary" id="cancel-store-btn">取消</button>
                 <button class="btn-primary" id="save-store-btn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 群组编辑模态框 -->
+    <div id="group-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="group-modal-title">创建群组</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="group-form">
+                    <input type="hidden" id="group-id">
+                    <div class="form-group">
+                        <label for="group-name">群组名称</label>
+                        <input type="text" id="group-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="group-description">群组描述</label>
+                        <textarea id="group-description" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancel-group-btn">取消</button>
+                <button class="btn-primary" id="save-group-btn">保存</button>
             </div>
         </div>
     </div>
