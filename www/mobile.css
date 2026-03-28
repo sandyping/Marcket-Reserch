@@ -825,9 +825,9 @@ body {
         min-width: 0;
     }
     
-    .add-business-district-form div {
+    /* .add-business-district-form div {
         flex-direction: column;
-    }
+    } */
 }
 
 /* 加载动画 */
